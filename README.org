@@ -1,0 +1,21 @@
+#+OPTIONS: ^:nil
+
+risk: a pure pre-trade gate. decide() answers every venue Command with
+Allow or Deny; cancels and other non-order commands always pass. Per
+order: size, notional, price band around a caller reference. Worst case
+per instrument counts the ledger position plus working orders on the
+order's own side, amends count the larger of old and new size until the
+venue answers. Gross per settle asset and exposure per axis from
+caller-supplied per-unit greeks. A limit denies only an order that
+pushes the extreme past it and makes it worse. A rate window, a cancel
+ratio and loss from equity at session open trip the kill switch; while
+halted only reduce-only orders that shrink a position pass. risk keeps
+no ledger, has no I/O, no clock and no logging.
+
+Architectures: x86_64, arm64.
+
+#+begin_src sh
+make check
+#+end_src
+
+MIT, see LICENSE.
