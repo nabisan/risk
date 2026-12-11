@@ -43,7 +43,7 @@ dependencies = [
 [[package]]
 name = "ledger"
 version = "0.1.0"
-source = "git+https://github.com/nabisan/ledger?rev=01900762f179cb3ebaed9dc9a44a9feeee7f3de9#01900762f179cb3ebaed9dc9a44a9feeee7f3de9"
+source = "git+https://github.com/nabisan/ledger?rev=a7e9cec8a0e1013a2e8b9532d513131df4a56798#a7e9cec8a0e1013a2e8b9532d513131df4a56798"
 dependencies = [
  "bin_prot",
  "time_ns",
@@ -102,8 +102,8 @@ dependencies = [
 
 [[package]]
 name = "venue"
-version = "0.2.0"
-source = "git+https://github.com/nabisan/venue?rev=b35b57ad3370529cf1eb73d4a69b5cd5208db43a#b35b57ad3370529cf1eb73d4a69b5cd5208db43a"
+version = "0.3.1"
+source = "git+https://github.com/nabisan/venue?tag=v0.3.1#8f67c42f49cf7c5d1fab36c0660542cb967f3ab7"
 dependencies = [
  "async_kernel",
  "bin_prot",

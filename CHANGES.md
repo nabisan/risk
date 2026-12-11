@@ -1,5 +1,7 @@
 ## Unreleased
 
+- `venue` v0.3.1, `ledger` a7e9cec.
+
 ## Release v0.1.0
 
 - Initial release: `Risk::decide(now, command, ledger, refs, out)` with

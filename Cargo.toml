@@ -8,9 +8,9 @@ repository = "https://github.com/nabisan/risk"
 
 [dependencies]
 fixed = { git = "https://github.com/nabisan/fixed", tag = "v0.3.0" }
-ledger = { git = "https://github.com/nabisan/ledger", rev = "01900762f179cb3ebaed9dc9a44a9feeee7f3de9" }
+ledger = { git = "https://github.com/nabisan/ledger", rev = "a7e9cec8a0e1013a2e8b9532d513131df4a56798" }
 time_ns = { git = "https://github.com/nabisan/time_ns", tag = "v0.2.0" }
-venue = { git = "https://github.com/nabisan/venue", rev = "b35b57ad3370529cf1eb73d4a69b5cd5208db43a" }
+venue = { git = "https://github.com/nabisan/venue", tag = "v0.3.1" }
 
 [dev-dependencies]
 expect_test = { git = "https://github.com/nabisan/expect_test", tag = "v0.1.0" }
