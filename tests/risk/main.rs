@@ -5,6 +5,7 @@ mod loss;
 mod order;
 mod position;
 mod random;
+mod stops;
 mod throttle;
 mod working;
 
@@ -17,6 +18,7 @@ use position::{
     worst_case_counts_working_orders,
 };
 use random::{random_streams_keep_limits_and_working, same_inputs_same_verdicts};
+use stops::{held_amends_and_fires, stops_and_trails};
 use throttle::{cancel_ratio_trips, rate_window};
 use working::{closing_events, fills_and_amends};
 
@@ -36,4 +38,6 @@ expect_test::main!(
     missing_mark_is_an_error,
     random_streams_keep_limits_and_working,
     same_inputs_same_verdicts,
+    stops_and_trails,
+    held_amends_and_fires,
 );

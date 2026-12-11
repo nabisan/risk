@@ -2,7 +2,7 @@ use fixed::{Fixed, Rounding};
 use venue::{InstrumentId, Px, Qty, Side, Value};
 
 use crate::verdict::Deny;
-use crate::working::Working;
+use crate::working::{Priced, Working};
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Ask {
@@ -10,8 +10,16 @@ pub(crate) struct Ask {
     pub(crate) side: Side,
     pub(crate) size: Qty,
     pub(crate) delta: Qty,
-    pub(crate) px: Option<Px>,
+    pub(crate) priced: Priced,
     pub(crate) reduce_only: bool,
+}
+
+pub(crate) fn valued(priced: Priced, reference: Px) -> Result<Px, Deny> {
+    match priced {
+        Priced::At(px) => Ok(px),
+        Priced::Reference | Priced::Trailing => Ok(reference),
+        Priced::Held { trigger, past } => add(trigger, past),
+    }
 }
 
 pub(crate) fn abs(x: Fixed<9>) -> Result<Fixed<9>, Deny> {

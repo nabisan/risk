@@ -3,6 +3,24 @@ use std::collections::BTreeMap;
 use venue::{InstrumentId, Px, Qty, Side};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Priced {
+    At(Px),
+    Reference,
+    Held { trigger: Px, past: Px },
+    Trailing,
+}
+
+impl Priced {
+    pub(crate) const fn moved(self, px: Px) -> Priced {
+        match self {
+            Priced::At(_) | Priced::Reference => Priced::At(px),
+            Priced::Held { past, .. } => Priced::Held { trigger: px, past },
+            Priced::Trailing => Priced::Trailing,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Live {
     pub(crate) instrument: InstrumentId,
     pub(crate) side: Side,
@@ -10,7 +28,7 @@ pub(crate) struct Live {
     pub(crate) filled: Qty,
     pub(crate) pending: Option<Qty>,
     pub(crate) reduce_only: bool,
-    pub(crate) px: Option<Px>,
+    pub(crate) priced: Priced,
 }
 
 impl Live {

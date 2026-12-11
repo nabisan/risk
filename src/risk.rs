@@ -5,7 +5,7 @@ use ledger::Ledger;
 use time_ns::Time;
 use venue::{
     Amount, ClientOrderId, Command, InstrumentId, Order, OrderEvent, OrderKind, Px, Qty, Side,
-    Symbol,
+    Symbol, Then,
 };
 
 use crate::check::{self, Ask};
@@ -13,7 +13,7 @@ use crate::config::{AssetLimits, Config, Limits};
 use crate::kill::{Halt, Kill, RiskEvent};
 use crate::verdict::{Deny, Verdict};
 use crate::window::Window;
-use crate::working::{self, Live, Working};
+use crate::working::{self, Live, Priced, Working};
 
 #[derive(Debug)]
 pub struct Risk {
@@ -169,7 +169,8 @@ impl Risk {
         match *ev {
             OrderEvent::Accepted { .. }
             | OrderEvent::Unknown { .. }
-            | OrderEvent::CancelRejected { .. } => {}
+            | OrderEvent::CancelRejected { .. }
+            | OrderEvent::Triggered { .. } => {}
             OrderEvent::Rejected { coid, .. }
             | OrderEvent::Canceled { coid, .. }
             | OrderEvent::Expired { coid, .. } => self.update(coid, true, |_| {}),
@@ -217,16 +218,28 @@ impl Risk {
         ledger: &Ledger,
         refs: &impl Fn(InstrumentId) -> Option<Px>,
     ) -> Result<(), Deny> {
-        let px = match o.kind {
-            OrderKind::Limit(p) => Some(p),
-            OrderKind::Market => None,
+        let priced = match o.kind {
+            OrderKind::Limit(p) => Priced::At(p),
+            OrderKind::Market => Priced::Reference,
+            OrderKind::Stop {
+                trigger,
+                on: _,
+                then,
+            } => Priced::Held {
+                trigger,
+                past: match (o.side, then) {
+                    (Side::Buy, Then::Within(d)) => d,
+                    (Side::Buy, Then::Market) | (Side::Sell, _) => Px::default(),
+                },
+            },
+            OrderKind::Trail { .. } => Priced::Trailing,
         };
         let ask = Ask {
             instrument: o.instrument,
             side: o.side,
             size: o.qty,
             delta: o.qty,
-            px,
+            priced,
             reduce_only: o.reduce_only,
         };
         self.armed(&ask, ledger)?;
@@ -241,7 +254,7 @@ impl Risk {
             filled: Qty::default(),
             pending: None,
             reduce_only: o.reduce_only,
-            px,
+            priced,
         };
         working::add(&mut self.working, &live, 1);
         self.orders.insert(o.coid, live);
@@ -264,15 +277,15 @@ impl Risk {
         let mut next = live;
         let total = qty.unwrap_or(live.pending.unwrap_or(live.qty));
         next.pending = Some(total);
-        if px.is_some() {
-            next.px = px;
+        if let Some(p) = px {
+            next.priced = live.priced.moved(p);
         }
         let ask = Ask {
             instrument: live.instrument,
             side: live.side,
             size: total,
             delta: (next.counted() - live.counted()).max(Qty::default()),
-            px: next.px,
+            priced: next.priced,
             reduce_only: live.reduce_only,
         };
         self.armed(&ask, ledger)?;
@@ -317,10 +330,11 @@ impl Risk {
         if ask.size > lim.max_qty {
             return Err(Deny::Qty);
         }
-        if check::worth(spec.value, ask.size, ask.px.unwrap_or(reference))? > lim.max_value {
+        let px = check::valued(ask.priced, reference)?;
+        if check::worth(spec.value, ask.size, px)? > lim.max_value {
             return Err(Deny::Value);
         }
-        if let Some(px) = ask.px {
+        if let Priced::At(px) = ask.priced {
             check::band(px, reference, lim.band)?;
         }
         if ask.delta.is_positive() {
